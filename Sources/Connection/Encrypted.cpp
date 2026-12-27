@@ -49,9 +49,9 @@ Encrypted::~Encrypted() =default;
 
 /************************************************************************/
 
-void Encrypted::connect(const Endpoint& endpoint)
+void Encrypted::connect(std::string_view host)
 {
-	connection->connect(endpoint);
+	connection->connect(host);
 	establishEncryption();
 }
 

@@ -65,7 +65,7 @@ namespace SteamBot
             virtual ~Encrypted();
 
         public:
-            virtual void connect(const Endpoint&) override;
+            virtual void connect(std::string_view) override;
             virtual void disconnect() override;
             virtual MutableBytes readPacket() override;
             virtual void writePacket(ConstBytes) override;
