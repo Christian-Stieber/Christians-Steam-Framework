@@ -26,9 +26,8 @@
 
 /************************************************************************/
 /*
- * Note: the WebAPI response also has a serverlist_websocket (which we
- * don't need right now), a "result" which I don't know what it tells
- * us, and a "message" (same deal).
+ * Note: the WebAPI response also has a "result" which I don't know
+ * what it tells us, and a "message" (same deal).
  *
  * Note: I'll keep the server-addresses as strings instead of decoding
  * them here. At this stage I'm not even sure whether it's always
@@ -99,16 +98,28 @@ GetCMList::~GetCMList() =default;
 
 /************************************************************************/
 
+static std::vector<std::string> getServerList(boost::json::value& json, const char *name)
+{
+    auto serverlistJson=json.at("response").at(name).as_array();
+    std::vector<std::string> result;
+    result.reserve(serverlistJson.size());
+    for (auto& value: serverlistJson)
+    {
+        result.emplace_back(static_cast<std::string_view>(value.as_string()));
+    }
+    return result;
+}
+
+/************************************************************************/
+
 GetCMList::GetCMList(boost::json::value& json)
     : when(decltype(when)::clock::now())
 {
-    auto serverlistJson=json.at("response").at("serverlist").as_array();
-    serverlist.reserve(serverlistJson.size());
-    for (auto& value: serverlistJson)
-    {
-        serverlist.emplace_back(static_cast<std::string_view>(value.as_string()));
-    }
-    BOOST_LOG_TRIVIAL(info) << "ISteamDirectory/GetCMList returned " << serverlist.size() << " endpoints";
+    serverlist=getServerList(json, "serverlist");
+    serverlist_websockets=getServerList(json, "serverlist_websockets");
+    BOOST_LOG_TRIVIAL(info) << "ISteamDirectory/GetCMList returned "
+                            << serverlist.size() << " endpoints and "
+                            << serverlist_websockets.size() << " websocket endpoints";
 }
 
 /************************************************************************/

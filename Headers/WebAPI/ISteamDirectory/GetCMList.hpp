@@ -41,6 +41,7 @@ namespace SteamBot
                 std::chrono::system_clock::time_point when;
 
 				std::vector<std::string> serverlist;
+				std::vector<std::string> serverlist_websockets;
 
             public:
                 GetCMList(boost::json::value&);		// private, use get() instead
@@ -58,5 +59,3 @@ namespace SteamBot
         }
     }
 }
-
-
