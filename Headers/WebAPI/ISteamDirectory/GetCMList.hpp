@@ -51,10 +51,6 @@ namespace SteamBot
                 // Note: this MUST only used on the Asio thread, so I'm not using the Waiter interface here
                 typedef std::function<void(std::shared_ptr<const GetCMList>)> CallbackType;
                 static void get(unsigned int, CallbackType);
-
-            public:
-                // Temporary, until the new connection handling gets done
-                static std::shared_ptr<const GetCMList> get(unsigned int);
             };
         }
     }

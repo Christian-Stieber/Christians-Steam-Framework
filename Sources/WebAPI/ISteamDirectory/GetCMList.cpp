@@ -259,39 +259,3 @@ void GetCMList::get(unsigned int cellId, GetCMList::CallbackType callback)
 {
     CMList::get().get(cellId, std::move(callback));
 }
-
-/************************************************************************/
-/*
- * Temporary hack providing the old API
- */
-
-#include <boost/fiber/mutex.hpp>
-#include <boost/fiber/condition_variable.hpp>
-
-std::shared_ptr<const GetCMList> GetCMList::get(unsigned int cellId)
-{
-    class Stuff
-    {
-    public:
-        boost::fibers::mutex mutex;
-        boost::fibers::condition_variable condition;
-        std::shared_ptr<const GetCMList> result;
-    };
-
-    auto stuff=std::make_shared<Stuff>();
-
-    SteamBot::Asio::post("GetCMList::get", [stuff, cellId]() mutable {
-        CMList::get().get(cellId, [stuff=std::move(stuff)](std::shared_ptr<const GetCMList> data) {
-            {
-                std::lock_guard<decltype(stuff->mutex)> lock(stuff->mutex);
-                assert(!stuff->result);
-                stuff->result=std::move(data);
-            }
-            stuff->condition.notify_one();
-        });
-    });
-
-    std::unique_lock<decltype(stuff->mutex)> lock(stuff->mutex);
-    stuff->condition.wait(lock, [&stuff](){ return static_cast<bool>(stuff->result); });
-    return std::move(stuff->result);
-}
