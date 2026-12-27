@@ -27,3 +27,18 @@ typedef SteamBot::Connection::Base Base;
 
 Base::Base() =default;
 Base::~Base() =default;
+
+/************************************************************************/
+/*
+ * "host" is a full "address:port" specification
+ */
+
+void Base::connect(std::string_view host)
+{
+    return connect(Endpoint(host));
+}
+
+void Base::connect(const Endpoint&)
+{
+    assert(false);
+}

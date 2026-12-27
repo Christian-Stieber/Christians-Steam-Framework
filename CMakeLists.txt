@@ -77,7 +77,7 @@ addSource("."
 
 addSource("Asio" Asio Signals HTTPClient BasicQuery BasicQueryRedirect RateLimit Fiber Connections)
 addSource("Client" Client Waiter Whiteboard Messageboard Execute Module Sleep ClientInfo)
-addSource("Connection" Endpoint Serialize Base TCP Message Encrypted)
+addSource("Connection" Endpoint Serialize Base TCP Websocket Message Encrypted)
 addSource("OpenSSL" Exception SHA1 RSA AESBase AES AESHMAC Random)
 addSource("Web" URLEncode Cookies CookieJar)
 addSource("WebAPI" WebAPI ISteamDirectory/GetCMList)

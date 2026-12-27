@@ -24,6 +24,9 @@
 #include <string_view>
 
 /************************************************************************/
+/*
+ * Mostly obsolete, since TCP is no longer supported?
+ */
 
 namespace SteamBot
 {

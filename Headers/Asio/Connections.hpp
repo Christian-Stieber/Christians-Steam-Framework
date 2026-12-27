@@ -62,7 +62,7 @@ namespace SteamBot
 
         static bool readPacket(ConnectResult::weak_type);
         static void run(ConnectResult::weak_type);
-        static bool makeConnection(const SteamBot::Connection::Endpoint&, Connections::ConnectResult&);
+        static bool makeConnection(std::string_view, Connections::ConnectResult&);
         static void fetchEndpointsAndMakeConnection(Connections::ConnectResult);
 
     public:
@@ -106,7 +106,7 @@ private:
     bool statusChanged=true;
     std::queue<std::vector<std::byte>> writePackets;
     SteamBot::Connection::Endpoint localEndpoint;
-    SteamBot::Connection::Endpoint remoteEndpoint;
+    std::string remoteEndpoint;
 
 private:
     void doWritePackets();

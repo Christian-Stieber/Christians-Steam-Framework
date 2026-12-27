@@ -19,6 +19,8 @@
 
 #pragma once
 
+#define USE_WEBSOCKET
+
 #include "Connection/Endpoint.hpp"
 
 #include <span>
@@ -46,7 +48,8 @@ namespace SteamBot
             virtual ~Base();
 
         public:
-            virtual void connect(const Endpoint&) =0;
+            virtual void connect(const Endpoint&);      // old
+            virtual void connect(std::string_view);     // new
             virtual void disconnect() =0;
             virtual MutableBytes readPacket() =0;
             virtual void writePacket(ConstBytes) =0;

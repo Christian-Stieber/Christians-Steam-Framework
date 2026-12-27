@@ -17,7 +17,12 @@
  * <http://www.gnu.org/licenses/>.
  */
 
+#include "Connection/Base.hpp"
+#ifdef USE_WEBSOCKET
+#include "Connection/Websocket.hpp"
+#else
 #include "Connection/TCP.hpp"
+#endif
 #include "Asio/Asio.hpp"
 #include "Asio/Connections.hpp"
 #include "WebAPI/ISteamDirectory/GetCMList.hpp"
@@ -52,7 +57,11 @@ Connections::Connections() =default;
 Connection::Connection(std::shared_ptr<SteamBot::WaiterBase>&& waiter_)
     : ItemBase(std::move(waiter_))
 {
+#ifdef USE_WEBSOCKET
+    auto baseConnection=std::make_unique<SteamBot::Connection::Websocket>();
+#else
     auto baseConnection=std::make_unique<SteamBot::Connection::TCP>();
+#endif
     connection=std::make_shared<SteamBot::Connection::Encrypted>(std::move(baseConnection));
 
     BOOST_LOG_TRIVIAL(debug) << "created Steam connection " << this;
@@ -311,24 +320,25 @@ void Connection::doWritePackets()
  * Get the previous endpoint for the current client
  */
 
-static std::shared_ptr<Endpoint> getPreviousEndpoint()
+static std::optional<std::string> getPreviousEndpoint()
 {
+    std::optional<std::string> result;
+
     auto& dataFile=SteamBot::Client::getClient().dataFile;
     auto string=dataFile.examine([](const boost::json::value& json) {
         return SteamBot::JSON::getItem(json, previousEndpointKey);
     });
-
     if (string!=nullptr)
     {
         try
         {
-            return std::make_shared<Endpoint>(string->as_string());
+            result=string->as_string();
         }
         catch(...)
         {
         }
     }
-    return nullptr;
+    return result;
 }
 
 /************************************************************************/
@@ -337,19 +347,16 @@ void Connection::storeEndpoint() const
 {
     auto& dataFile=SteamBot::Client::getClient().dataFile;
 
-    std::ostringstream string;
-    string << remoteEndpoint.address << ":" << remoteEndpoint.port;
-
-    dataFile.update([&string](boost::json::value& json) {
+    dataFile.update([this](boost::json::value& json) {
         auto& item=SteamBot::JSON::createItem(json, previousEndpointKey);
         if (auto existing=item.if_string())
         {
-            if (*existing==string.view())
+            if (*existing==remoteEndpoint)
             {
                 return false;
             }
         }
-        item.emplace_string()=string.view();
+        item.emplace_string()=remoteEndpoint;
         return true;
     });
 }
@@ -373,20 +380,20 @@ void SteamBot::Modules::Connection::erasePreviousEndpoint ()
  * on the Asio thread for this to work.
  */
 
-bool Connections::makeConnection(const Endpoint& endpoint, Connections::ConnectResult& result)
+bool Connections::makeConnection(std::string_view host, Connections::ConnectResult& result)
 {
-    BOOST_LOG_TRIVIAL(info) << "connecting to " << endpoint.address << ":" << endpoint.port;
+    BOOST_LOG_TRIVIAL(info) << "connecting to " << host;
 
     try
     {
         {
             std::lock_guard<decltype(result->mutex)> lock(result->mutex);
-            result->connection->connect(endpoint);
+            result->connection->connect(host);
             result->connection->getLocalAddress(result->localEndpoint);
-            result->remoteEndpoint=endpoint;
+            result->remoteEndpoint=host;
         }
         result->setStatus(Connection::Status::Connected);
-        BOOST_LOG_TRIVIAL(info) << "connected to " << endpoint.address << ":" << endpoint.port;
+        BOOST_LOG_TRIVIAL(info) << "connected to " << host;
         return true;
     }
     catch (const boost::system::system_error& exception)
@@ -423,9 +430,14 @@ void Connections::fetchEndpointsAndMakeConnection(Connections::ConnectResult res
             int count=100;
             while (--count>0)
             {
-                const size_t index=SteamBot::Random::generateRandomNumber()%cmList->serverlist.size();
-                Endpoint endpoint(cmList->serverlist[index]);
-                if (makeConnection(endpoint, result))
+                std::vector<std::string> SteamBot::WebAPI::ISteamDirectory::GetCMList::* list;
+#ifdef USE_WEBSOCKET
+                list=&SteamBot::WebAPI::ISteamDirectory::GetCMList::serverlist_websockets;
+#else
+                list=&SteamBot::WebAPI::ISteamDirectory::GetCMList::serverlist;
+#endif
+                const size_t index=SteamBot::Random::generateRandomNumber()%(cmList.get()->*list).size();
+                if (makeConnection((cmList.get()->*list)[index], result))
                 {
                     run(result);
                     break;
