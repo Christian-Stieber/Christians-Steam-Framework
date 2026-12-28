@@ -32,61 +32,6 @@ typedef SteamBot::Connection::Websocket Websocket;
 
 /************************************************************************/
 
-namespace
-{
-    class PacketHeader
-    {
-    public:
-        class InvalidMagicValueException : public SteamBot::Connection::DataException { };
-
-    public:
-		static constexpr size_t headerSize=4+4;
-		static constexpr std::byte magicValue[4]={
-			static_cast<std::byte>('V'),
-			static_cast<std::byte>('T'),
-			static_cast<std::byte>('0'),
-			static_cast<std::byte>('1')
-		};
-
-    public:
-		uint32_t length=0;			/* payload length */
-
-	public:
-		PacketHeader(size_t myLength)
-			: length(static_cast<uint32_t>(myLength))
-		{
-		}
-
-    public:
-		PacketHeader(Websocket::ConstBytes data)
-        {
-            SteamBot::Connection::Deserializer deserializer(data);
-
-            deserializer.get(length);
-
-            const auto magicBytes=deserializer.getBytes(sizeof(magicValue));
-            if (memcmp(magicValue, magicBytes.data(), sizeof(magicValue))!=0)
-            {
-                throw InvalidMagicValueException();
-            }
-
-            assert(deserializer.data.size()==0);
-        }
-
-    public:
-		std::vector<std::byte> serialize() const
-        {
-            SteamBot::Connection::Serializer serializer;
-            serializer.store(length);
-            serializer.store(std::span<const std::byte, sizeof(magicValue)>(magicValue, sizeof(magicValue)));
-            assert(serializer.result.size()==headerSize);
-            return std::move(serializer.result);
-        }
-	};
-}
-
-/************************************************************************/
-
 Websocket::Websocket()
 	: socket(SteamBot::Asio::getIoContext(), SteamBot::getSslContext())
 {
@@ -159,7 +104,6 @@ Websocket::MutableBytes Websocket::readPacket()
             size_t size=buffer.cdata().size();
             BOOST_LOG_TRIVIAL(debug) << "Websocket: read packet with " << size << " bytes";
             readBuffer.clear();
-            readBuffer.resize(size);
             readBuffer.insert(readBuffer.end(), data, data+size);
             return readBuffer;
         }
@@ -174,10 +118,8 @@ Websocket::MutableBytes Websocket::readPacket()
 
 void Websocket::writePacket(Websocket::ConstBytes bytes)
 {
-    auto header=PacketHeader(bytes.size()).serialize();
-    std::array<boost::asio::const_buffer, 2> buffers={ boost::asio::buffer(header), boost::asio::const_buffer(bytes.data(), bytes.size()) };
     socket.binary(true);
-    socket.async_write(buffers, boost::fibers::asio::yield);
+    socket.async_write(boost::asio::buffer(bytes), boost::fibers::asio::yield);
 }
 
 /************************************************************************/

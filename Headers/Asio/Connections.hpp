@@ -95,7 +95,11 @@ private:
 
 private:
     // This is owned by the asio-thread
+#ifdef USE_WEBSOCKET
+    std::shared_ptr<SteamBot::Connection::Base> connection;
+#else
     std::shared_ptr<SteamBot::Connection::Encrypted> connection;
+#endif
     bool writingPackets=false;
 
 private:

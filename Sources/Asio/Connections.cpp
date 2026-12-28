@@ -58,11 +58,11 @@ Connection::Connection(std::shared_ptr<SteamBot::WaiterBase>&& waiter_)
     : ItemBase(std::move(waiter_))
 {
 #ifdef USE_WEBSOCKET
-    auto baseConnection=std::make_unique<SteamBot::Connection::Websocket>();
+    connection=std::make_shared<SteamBot::Connection::Websocket>();
 #else
     auto baseConnection=std::make_unique<SteamBot::Connection::TCP>();
-#endif
     connection=std::make_shared<SteamBot::Connection::Encrypted>(std::move(baseConnection));
+#endif
 
     BOOST_LOG_TRIVIAL(debug) << "created Steam connection " << this;
 }

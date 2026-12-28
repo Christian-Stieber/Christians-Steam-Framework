@@ -28,6 +28,8 @@
 
 #include <boost/crc.hpp>
 
+#ifndef USE_WEBSOCKET
+
 /************************************************************************/
 
 typedef SteamBot::Connection::Encrypted Encrypted;
@@ -314,3 +316,7 @@ void Encrypted::cancel()
 {
 	connection->cancel();
 }
+
+/************************************************************************/
+
+#endif
