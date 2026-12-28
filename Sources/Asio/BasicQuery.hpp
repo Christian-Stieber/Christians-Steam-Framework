@@ -20,10 +20,10 @@
 #pragma once
 
 #include "Asio/Asio.hpp"
+#include "Asio/SSL.hpp"
 #include "Asio/HTTPClient.hpp"
 
 #include <boost/asio/ip/tcp.hpp>
-#include <boost/asio/ssl/context.hpp>
 #include <boost/beast/ssl/ssl_stream.hpp>
 #include <boost/beast/core/tcp_stream.hpp>
 
@@ -55,9 +55,6 @@ namespace SteamBot
             private:
                 Resolver resolver;
                 std::unique_ptr<boost::beast::ssl_stream<boost::beast::tcp_stream>> stream;
-
-            private:
-                static boost::asio::ssl::context& getSslContext();
 
             public:
                 BasicQuery(HTTPClient::Query&, Callback&&);

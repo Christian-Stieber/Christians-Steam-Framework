@@ -47,25 +47,6 @@ static inline unsigned long getSslErrorCode(const boost::system::error_code& err
 
 /************************************************************************/
 
-boost::asio::ssl::context& BasicQuery::getSslContext()
-{
-    static boost::asio::ssl::context& sslContext=*([](){
-        auto context=new boost::asio::ssl::context(boost::asio::ssl::context::tlsv12_client);
-#ifndef _WIN32
-        context->set_default_verify_paths();
-        context->set_verify_mode(boost::asio::ssl::verify_peer | boost::asio::ssl::verify_fail_if_no_peer_cert);
-#else
-        // ToDo: Windows-openssl doesn't seem to have certificates?
-        context->set_verify_mode(boost::asio::ssl::verify_none);
-#endif
-        return context;
-    }());
-
-    return sslContext;
-}
-
-/************************************************************************/
-
 BasicQuery::BasicQuery(HTTPClient::Query& query_, Callback&& callback_)
     : query(&query_),
       callback(std::move(callback_)),
@@ -299,7 +280,7 @@ void BasicQuery::resolve_completed(const ErrorCode& error, Resolver::results_typ
     BOOST_LOG_TRIVIAL(debug) << "BasicQuery::resolve_completed for query \"" << query->url << "\"";
 
     // Setup the SSL stream
-    stream=std::make_unique<decltype(stream)::element_type>(SteamBot::Asio::getIoContext(), getSslContext());
+    stream=std::make_unique<decltype(stream)::element_type>(SteamBot::Asio::getIoContext(), SteamBot::getSslContext());
     if (!SSL_set_tlsext_host_name(stream->native_handle(), host.c_str()))
     {
         const boost::beast::error_code ec{static_cast<int>(::ERR_get_error()), boost::asio::error::get_ssl_category()};

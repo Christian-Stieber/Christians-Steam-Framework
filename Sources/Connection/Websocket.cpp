@@ -18,11 +18,13 @@
  */
 
 #include "Asio/Asio.hpp"
+#include "Asio/SSL.hpp"
 #include "Connection/Websocket.hpp"
 #include "Connection/Serialize.hpp"
 #include "Asio/Fiber.hpp"
 
 #include <boost/log/trivial.hpp>
+#include <boost/asio/ssl/host_name_verification.hpp>
 
 /************************************************************************/
 
@@ -86,7 +88,7 @@ namespace
 /************************************************************************/
 
 Websocket::Websocket()
-	: socket(SteamBot::Asio::getIoContext())
+	: socket(SteamBot::Asio::getIoContext(), SteamBot::getSslContext())
 {
 }
 
@@ -107,16 +109,26 @@ void Websocket::connect(std::string_view host)
     {
         throw boost::system::system_error(boost::asio::error::invalid_argument);
     }
+    const std::string hostname=std::string (host.substr(0, pos));
 
     {
         boost::asio::ip::tcp::resolver resolver(SteamBot::Asio::getIoContext());
-        auto const results=resolver.async_resolve(host.substr(0, pos), host.substr(pos+1), boost::fibers::asio::yield);
-        auto endpoint=socket.next_layer().async_connect(results, boost::fibers::asio::yield);
+        auto const results=resolver.async_resolve(hostname, host.substr(pos+1), boost::fibers::asio::yield);
+
+        auto endpoint=boost::asio::async_connect(boost::beast::get_lowest_layer(socket), results, boost::fibers::asio::yield);
         if (endpoint==decltype(endpoint) {})
         {
             throw boost::system::system_error(boost::asio::error::connection_refused);
         }
     }
+
+    if (!SSL_set_tlsext_host_name(socket.next_layer().native_handle(), hostname.c_str()))
+    {
+        throw boost::beast::system_error(static_cast<int>(::ERR_get_error()), boost::asio::error::get_ssl_category());
+    }
+
+    socket.next_layer().set_verify_callback(boost::asio::ssl::host_name_verification(hostname));
+    socket.next_layer().async_handshake(boost::asio::ssl::stream_base::client, boost::fibers::asio::yield);
 
     socket.set_option(boost::beast::websocket::stream_base::decorator(
 		[](boost::beast::websocket::request_type& req)
@@ -173,7 +185,7 @@ void Websocket::writePacket(Websocket::ConstBytes bytes)
 
 void Websocket::getLocalAddress(Endpoint& endpoint) const
 {
-	endpoint=socket.next_layer().socket().local_endpoint();
+	endpoint=boost::beast::get_lowest_layer(socket).local_endpoint();
 }
 
 /************************************************************************/
@@ -181,5 +193,5 @@ void Websocket::getLocalAddress(Endpoint& endpoint) const
 void Websocket::cancel()
 {
 	boost::system::error_code ec;
-    socket.next_layer().socket().cancel(ec);
+    boost::beast::get_lowest_layer(socket).cancel(ec);
 }
