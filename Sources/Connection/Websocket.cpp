@@ -135,8 +135,7 @@ void Websocket::connect(std::string_view host)
         {
             req.set(boost::beast::http::field::user_agent, BOOST_BEAST_VERSION_STRING);
         }));
-    
-    socket.handshake(host, "/");
+    socket.async_handshake(host, "/cmsocket/", boost::fibers::asio::yield);
 }
 
 /************************************************************************/
