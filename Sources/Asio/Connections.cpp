@@ -398,26 +398,8 @@ bool Connections::makeConnection(std::string_view host, Connections::ConnectResu
     }
     catch (const boost::system::system_error& exception)
     {
-        if (exception.code().value()==boost::asio::error::eof)
-        {
-            // Not sure what's going on here, but it suddenly seems to happen a *lot*
-            BOOST_LOG_TRIVIAL(debug) << "remote end closed the connection?";
-            result->connection->disconnect();
-            return false;
-        }
-        if (exception.code().value()==boost::asio::error::timed_out)
-        {
-            BOOST_LOG_TRIVIAL(debug) << "connection timed out";
-            result->connection->disconnect();
-            return false;
-        }
-        if (exception.code().value()==boost::asio::error::host_unreachable)
-        {
-            BOOST_LOG_TRIVIAL(debug) << "no route to host";
-            result->connection->disconnect();
-            return false;
-        }
-        throw;
+        BOOST_LOG_TRIVIAL(debug) << "Unable to connect to " << host << ": " << exception.code();
+        return false;
     }
 }
 
