@@ -25,7 +25,7 @@
 #endif
 #include "Asio/Asio.hpp"
 #include "Asio/Connections.hpp"
-#include "WebAPI/ISteamDirectory/GetCMList.hpp"
+#include "WebAPI/ISteamDirectory/GetCMListForConnect.hpp"
 #include "Random.hpp"
 #include "Client/Client.hpp"
 #include "Helpers/JSON.hpp"
@@ -425,27 +425,52 @@ bool Connections::makeConnection(std::string_view host, Connections::ConnectResu
 
 void Connections::fetchEndpointsAndMakeConnection(Connections::ConnectResult result)
 {
-    SteamBot::WebAPI::ISteamDirectory::GetCMList::get(0, [result=std::move(result)](std::shared_ptr<const SteamBot::WebAPI::ISteamDirectory::GetCMList> cmList) mutable {
-        boost::fibers::fiber(std::allocator_arg, boost::fibers::protected_fixedsize_stack(), [result=std::move(result), cmList=std::move(cmList)]() mutable {
-            int count=100;
-            while (--count>0)
-            {
-                std::vector<std::string> SteamBot::WebAPI::ISteamDirectory::GetCMList::* list;
+    using GetCMListForConnect=SteamBot::WebAPI::ISteamDirectory::GetCMListForConnect;
+    GetCMListForConnect::get
+        ([result=std::move(result)]
+         (std::shared_ptr<const GetCMListForConnect> cmList) mutable
+        {
+            boost::fibers::fiber
+                (std::allocator_arg, boost::fibers::protected_fixedsize_stack(),
+                 [result=std::move(result), cmList=std::move(cmList)]() mutable
+                 {
+                     static std::weak_ptr<const GetCMListForConnect> currentList;
+                     static size_t used;
+
+                     if (currentList.lock()!=cmList)
+                     {
+                         currentList=cmList;
+                         used=0;
+                     }
+                     for (size_t i=0; i<cmList->cms.size(); i++)
+                     {
+                         size_t index=(used+i)%cmList->cms.size();
+                         const auto& cm=cmList->cms[index];
 #ifdef USE_WEBSOCKET
-                list=&SteamBot::WebAPI::ISteamDirectory::GetCMList::serverlist_websockets;
+                         static constexpr auto type=GetCMListForConnect::CM::Type::Websockets;
 #else
-                list=&SteamBot::WebAPI::ISteamDirectory::GetCMList::serverlist;
+                         static constexpr auto type=GetCMListForConnect::CM::Type::Netfilter;
 #endif
-                const size_t index=SteamBot::Random::generateRandomNumber()%(cmList.get()->*list).size();
-                if (makeConnection((cmList.get()->*list)[index], result))
-                {
-                    run(result);
-                    break;
-                }
-                boost::this_fiber::sleep_for(std::chrono::milliseconds(200));
-            }
-        }).detach();
-    });
+                         if (cm.realm==GetCMListForConnect::CM::Realm::SteamGlobal && cm.type==type)
+                         {
+                             try
+                             {
+                                 if (makeConnection(cm.endpoint, result))
+                                 {
+                                     run(result);
+                                     used=index;
+                                 }
+                             }
+                             catch(...)
+                             {
+                                 BOOST_LOG_TRIVIAL(error) << "connection failed";
+                             }
+                             boost::this_fiber::sleep_for(std::chrono::milliseconds(200));
+                         }
+                     }
+                     assert(false); // ToDo
+                 }).detach();
+        });
 }
 
 /************************************************************************/

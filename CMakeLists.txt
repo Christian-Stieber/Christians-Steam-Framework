@@ -80,7 +80,7 @@ addSource("Client" Client Waiter Whiteboard Messageboard Execute Module Sleep Cl
 addSource("Connection" Endpoint Serialize Base TCP Websocket Message Encrypted)
 addSource("OpenSSL" Exception SHA1 RSA AESBase AES AESHMAC Random)
 addSource("Web" URLEncode Cookies CookieJar)
-addSource("WebAPI" WebAPI ISteamDirectory/GetCMList)
+addSource("WebAPI" WebAPI ISteamDirectory/GetCMListForConnect)
 addSource("Cloud" Files Platform Apps)
 addSource("UI" UI)
 

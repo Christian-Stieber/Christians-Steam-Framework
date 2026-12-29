@@ -29,6 +29,7 @@
 
 /************************************************************************/
 
+#if 0
 namespace SteamBot
 {
     namespace WebAPI
@@ -55,3 +56,4 @@ namespace SteamBot
         }
     }
 }
+#endif
