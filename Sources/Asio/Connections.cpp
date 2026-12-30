@@ -86,8 +86,7 @@ Connections::Connections() =default;
 /************************************************************************/
 
 Connection::Connection(std::shared_ptr<SteamBot::WaiterBase>&& waiter_)
-    : ItemBase(std::move(waiter_)),
-      connection(ConnectionStuff<SteamBot::Connection::type>::create())
+    : ItemBase(std::move(waiter_))
 {
     BOOST_LOG_TRIVIAL(debug) << "created Steam connection " << this;
 }
@@ -421,6 +420,7 @@ bool Connections::makeConnection(std::string_view host, Connections::ConnectResu
     {
         {
             std::lock_guard<decltype(result->mutex)> lock(result->mutex);
+            result->connection=ConnectionStuff<SteamBot::Connection::type>::create();
             result->connection->connect(host);
             result->connection->getLocalAddress(result->localEndpoint);
             result->remoteEndpoint=host;
@@ -469,6 +469,7 @@ void Connections::fetchEndpointsAndMakeConnection(Connections::ConnectResult res
                                  {
                                      run(result);
                                      used=index;
+                                     return;
                                  }
                              }
                              catch(...)
