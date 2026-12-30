@@ -119,7 +119,7 @@ void Connection::install(std::shared_ptr<ItemBase> base)
 void Connection::setStatus(Connection::Status newStatus)
 {
     {
-        std::lock_guard<decltype(mutex)> lock(mutex);
+        std::lock_guard lock(mutex);
         status=newStatus;
         statusChanged=true;
     }
@@ -132,7 +132,7 @@ bool Connections::Connection::isWoken() const
 {
     bool result;
     {
-        std::lock_guard<decltype(mutex)> lock(mutex);
+        std::lock_guard lock(mutex);
         result=(statusChanged || !readPackets.empty());
     }
     return result;
@@ -142,7 +142,7 @@ bool Connections::Connection::isWoken() const
 
 Connection::Status Connection::peekStatus() const
 {
-    std::lock_guard<decltype(mutex)> lock(mutex);
+    std::lock_guard lock(mutex);
     return status;
 }
 
@@ -150,7 +150,7 @@ Connection::Status Connection::peekStatus() const
 
 Connection::Status Connection::getStatus()
 {
-    std::lock_guard<decltype(mutex)> lock(mutex);
+    std::lock_guard lock(mutex);
     statusChanged=false;
     return status;
 }
@@ -161,7 +161,7 @@ std::vector<std::byte> Connection::readPacket()
 {
     std::vector<std::byte> result;
     {
-        std::lock_guard<decltype(mutex)> lock(mutex);
+        std::lock_guard lock(mutex);
         if (!readPackets.empty())
         {
             result=std::move(readPackets.front());
@@ -175,7 +175,7 @@ std::vector<std::byte> Connection::readPacket()
 
 decltype(Connection::localEndpoint) Connection::getLocalEndpoint() const
 {
-    std::lock_guard<decltype(mutex)> lock(mutex);
+    std::lock_guard lock(mutex);
     return localEndpoint;
 }
 
@@ -237,7 +237,7 @@ bool Connections::readPacket(ConnectResult::weak_type result)
             {
                 {
                     std::vector<std::byte> bytes(packet.begin(), packet.end());
-                    std::lock_guard<decltype(locked->mutex)> lock(locked->mutex);
+                    std::lock_guard lock(locked->mutex);
                     locked->readPackets.emplace(std::move(bytes));
                 }
                 locked->wakeup();
@@ -299,7 +299,7 @@ void Connection::doWritePackets()
     {
         std::vector<std::byte> packet;
         {
-            std::lock_guard<decltype(mutex)> lock(mutex);
+            std::lock_guard lock(mutex);
             if (writePackets.empty())
             {
                 return;
@@ -419,7 +419,7 @@ bool Connections::makeConnection(std::string_view host, Connections::ConnectResu
     try
     {
         {
-            std::lock_guard<decltype(result->mutex)> lock(result->mutex);
+            std::lock_guard lock(result->mutex);
             result->connection=ConnectionStuff<SteamBot::Connection::type>::create();
             result->connection->connect(host);
             result->connection->getLocalAddress(result->localEndpoint);
@@ -537,7 +537,7 @@ Connections::ConnectResult Connections::connect(std::shared_ptr<SteamBot::Waiter
 void Connection::writePacket(std::vector<std::byte> packet)
 {
     {
-        std::lock_guard<decltype(mutex)> lock(mutex);
+        std::lock_guard lock(mutex);
         writePackets.emplace(std::move(packet));
     }
 
@@ -548,7 +548,7 @@ void Connection::writePacket(std::vector<std::byte> packet)
         {
             bool empty;
             {
-                std::lock_guard<decltype(locked->mutex)> lock(locked->mutex);
+                std::lock_guard lock(locked->mutex);
                 empty=locked->writePackets.empty();
             }
             if (!empty)
