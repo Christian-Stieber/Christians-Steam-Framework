@@ -170,22 +170,17 @@ GetCMListForConnect::GetCMListForConnect(boost::json::value& json)
     auto &response=json.at("response").as_object();
     if (response.at("success").as_bool())
     {
-        std::unordered_map<CM::Type, unsigned int> types;
         auto& serverlist=response.at("serverlist").as_array();
         cms.reserve(serverlist.size());
         for (auto& item : serverlist)
         {
             const auto& cm=cms.emplace_back(item.as_object());
-            types[cm.type]++;
+            if (cm.realm!=GetCMListForConnect::CM::Realm::SteamGlobal ||
+                cm.type!=SteamBot::Connection::type)
+            {
+                cms.pop_back();
+            }
         }
-        std::ostringstream message;
-        message << "ISteamDirectory/GetCMListFor returned "
-                << types[CM::Type::Websockets] << " websocket CMs";
-        if (types[CM::Type::Websockets] != cms.size())
-        {
-            message << ", out of a total of " << cms.size();
-        }
-        BOOST_LOG_TRIVIAL(info) << message.view();
     }
 }
 
@@ -217,6 +212,26 @@ static void postCallback(GetCMListForConnect::CallbackType&& callback, std::shar
 
 /************************************************************************/
 
+namespace
+{
+    template <SteamBot::Connection::Type>
+    void setCmtype(SteamBot::WebAPI::Query&);
+
+    template <> [[maybe_unused]]
+    void setCmtype<SteamBot::Connection::Type::Websockets>(SteamBot::WebAPI::Query& query)
+    {
+        query.set("cmtype", "websockets");
+    }
+
+    template <> [[maybe_unused]]
+    void setCmtype<SteamBot::Connection::Type::Netfilter>(SteamBot::WebAPI::Query& query)
+    {
+        query.set("cmtype", "netfilter");
+    }
+}
+
+/************************************************************************/
+
 void CMList::requestData()
 {
     BOOST_LOG_TRIVIAL(info) << "requesting ISteamDirectory/GetCMListForConnect";
@@ -224,6 +239,7 @@ void CMList::requestData()
     static constexpr auto initiator=
         [](std::shared_ptr<SteamBot::WaiterBase> waiter) {
             auto query=std::make_unique<SteamBot::WebAPI::Query>("ISteamDirectory", "GetCMListForConnect", 1);
+            setCmtype<SteamBot::Connection::type>(*query);
             return SteamBot::WebAPI::perform(std::move(waiter), std::move(query));
         };
 

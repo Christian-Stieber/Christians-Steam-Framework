@@ -55,6 +55,7 @@ Query::Query(std::string_view interface, std::string_view method, unsigned int v
     {
         static const std::string versionPrefix("v");
         url.segments().push_back(versionPrefix+makeString(static_cast<int>(version)));
+        url.segments().push_back("");
     }
 }
 

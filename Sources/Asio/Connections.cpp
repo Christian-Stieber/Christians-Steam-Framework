@@ -461,23 +461,22 @@ void Connections::fetchEndpointsAndMakeConnection(Connections::ConnectResult res
                      {
                          size_t index=(used+i)%cmList->cms.size();
                          const auto& cm=cmList->cms[index];
-                         if (cm.realm==GetCMListForConnect::CM::Realm::SteamGlobal && cm.type==SteamBot::Connection::type)
+                         assert (cm.realm==GetCMListForConnect::CM::Realm::SteamGlobal &&
+                                 cm.type==SteamBot::Connection::type);
+                         try
                          {
-                             try
+                             if (makeConnection(cm.endpoint, result))
                              {
-                                 if (makeConnection(cm.endpoint, result))
-                                 {
-                                     run(result);
-                                     used=index;
-                                     return;
-                                 }
+                                 run(result);
+                                 used=index;
+                                 return;
                              }
-                             catch(...)
-                             {
-                                 BOOST_LOG_TRIVIAL(error) << "connection failed";
-                             }
-                             boost::this_fiber::sleep_for(std::chrono::milliseconds(200));
                          }
+                         catch(...)
+                         {
+                             BOOST_LOG_TRIVIAL(error) << "connection failed";
+                         }
+                         boost::this_fiber::sleep_for(std::chrono::milliseconds(200));
                      }
                      assert(false); // ToDo
                  }).detach();
