@@ -404,34 +404,34 @@ void SteamBot::Modules::Connection::erasePreviousEndpoint ()
  * on the Asio thread for this to work.
  */
 
-bool Connections::makeConnection(std::string_view host, Connections::ConnectResult& result)
+bool Connections::makeConnection(std::string_view hostAddr, Connections::ConnectResult& result)
 {
-    BOOST_LOG_TRIVIAL(info) << "connecting to " << host;
-
     {
         std::string message;
         message+=ConnectionStuff<SteamBot::Connection::type>::name;
         message+="-connection to ";
-        message+=host;
+        message+=hostAddr;
         SteamBot::UI::Thread::outputText(std::move(message));
+        BOOST_LOG_TRIVIAL(info) << message;
     }
 
     try
     {
+        SteamBot::Connection::Base::Host host(hostAddr);
         {
             std::lock_guard lock(result->mutex);
             result->connection=ConnectionStuff<SteamBot::Connection::type>::create();
             result->connection->connect(host);
             result->connection->getLocalAddress(result->localEndpoint);
-            result->remoteEndpoint=host;
+            result->remoteEndpoint=host.host();
         }
         result->setStatus(Connection::Status::Connected);
-        BOOST_LOG_TRIVIAL(info) << "connected to " << host;
+        BOOST_LOG_TRIVIAL(info) << "connected to " << hostAddr;
         return true;
     }
     catch (const boost::system::system_error& exception)
     {
-        BOOST_LOG_TRIVIAL(debug) << "Unable to connect to " << host << ": " << exception.code();
+        BOOST_LOG_TRIVIAL(debug) << "Unable to connect to " << hostAddr << ": " << exception.code();
         return false;
     }
 }

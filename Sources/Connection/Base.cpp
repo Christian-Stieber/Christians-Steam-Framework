@@ -18,6 +18,7 @@
  */
 
 #include "Connection/Base.hpp"
+#include "Asio/Asio.hpp"
 
 /************************************************************************/
 
@@ -28,17 +29,19 @@ typedef SteamBot::Connection::Base Base;
 Base::Base() =default;
 Base::~Base() =default;
 
+Base::Host::~Host() =default;
+
 /************************************************************************/
-/*
- * "host" is a full "address:port" specification
- */
 
-void Base::connect(std::string_view host)
+Base::Host::Host(std::string_view host_)
+    : hostSpec(host_)
 {
-    return connect(Endpoint(host));
-}
+    pos=hostSpec.rfind(':');
+    if (pos==decltype(hostSpec)::npos)
+    {
+        throw boost::system::system_error(boost::asio::error::invalid_argument);
+    }
 
-void Base::connect(const Endpoint&)
-{
-    assert(false);
+    boost::asio::ip::tcp::resolver resolver(SteamBot::Asio::getIoContext());
+    resolved=resolver.async_resolve(name(), port(), boost::fibers::asio::yield);
 }

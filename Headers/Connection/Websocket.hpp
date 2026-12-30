@@ -49,7 +49,7 @@ namespace SteamBot
             virtual ~Websocket();
 
         public:
-            virtual void connect(std::string_view) override;
+            virtual void connect(const Host&) override;
             virtual void disconnect() override;
             virtual MutableBytes readPacket() override;
             virtual void writePacket(ConstBytes) override;

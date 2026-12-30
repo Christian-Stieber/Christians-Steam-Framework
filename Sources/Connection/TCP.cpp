@@ -100,10 +100,9 @@ TCP::~TCP() =default;
 
 /************************************************************************/
 
-void TCP::connect(const Endpoint& endpoint)
+void TCP::connect(const TCP::Host& host)
 {
-    BOOST_LOG_TRIVIAL(debug) << "TCP: connecting to " << endpoint.address <<  ":" << endpoint.port;
-    socket.async_connect(endpoint, boost::fibers::asio::yield);
+    host.connect(socket);
 }
 
 /************************************************************************/

@@ -45,28 +45,11 @@ Websocket::~Websocket() =default;
 /* "host" is address:port
  */
 
-void Websocket::connect(std::string_view host)
+void Websocket::connect(const Websocket::Host &host)
 {
-    BOOST_LOG_TRIVIAL(debug) << "Websocket: connecting to " << host;
-    
-    auto pos=host.rfind(':');
-    if (pos==decltype(host)::npos)
-    {
-        throw boost::system::system_error(boost::asio::error::invalid_argument);
-    }
-    const std::string hostname=std::string (host.substr(0, pos));
+    host.connect(boost::beast::get_lowest_layer(socket));
 
-    {
-        boost::asio::ip::tcp::resolver resolver(SteamBot::Asio::getIoContext());
-        auto const results=resolver.async_resolve(hostname, host.substr(pos+1), boost::fibers::asio::yield);
-
-        auto endpoint=boost::asio::async_connect(boost::beast::get_lowest_layer(socket), results, boost::fibers::asio::yield);
-        if (endpoint==decltype(endpoint) {})
-        {
-            throw boost::system::system_error(boost::asio::error::connection_refused);
-        }
-    }
-
+    const std::string hostname=std::string(host.name());
     if (!SSL_set_tlsext_host_name(socket.next_layer().native_handle(), hostname.c_str()))
     {
         throw boost::beast::system_error(static_cast<int>(::ERR_get_error()), boost::asio::error::get_ssl_category());
@@ -80,7 +63,7 @@ void Websocket::connect(std::string_view host)
         {
             req.set(boost::beast::http::field::user_agent, BOOST_BEAST_VERSION_STRING);
         }));
-    socket.async_handshake(host, "/cmsocket/", boost::fibers::asio::yield);
+    socket.async_handshake(host.host(), "/cmsocket/", boost::fibers::asio::yield);
 }
 
 /************************************************************************/
