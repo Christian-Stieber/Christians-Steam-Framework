@@ -27,6 +27,8 @@
 
 #include <boost/json/value.hpp>
 
+#include "Connection/Type.hpp"
+
 /************************************************************************/
 
 namespace SteamBot
@@ -40,7 +42,7 @@ namespace SteamBot
             public:
                 struct CM
                 {
-                    enum class Type { Unknown, Websockets, Netfilter };
+                    using Type=SteamBot::Connection::Type;
                     enum class Realm { Unknown, SteamGlobal };
 
                     std::string endpoint;

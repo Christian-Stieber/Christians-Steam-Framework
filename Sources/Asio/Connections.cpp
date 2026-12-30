@@ -17,12 +17,10 @@
  * <http://www.gnu.org/licenses/>.
  */
 
-#include "Connection/Base.hpp"
-#ifdef USE_WEBSOCKET
 #include "Connection/Websocket.hpp"
-#else
+#include "Connection/Encrypted.hpp"
+#include "Connection/Type.hpp"
 #include "Connection/TCP.hpp"
-#endif
 #include "Asio/Asio.hpp"
 #include "Asio/Connections.hpp"
 #include "WebAPI/ISteamDirectory/GetCMListForConnect.hpp"
@@ -30,6 +28,7 @@
 #include "Client/Client.hpp"
 #include "Helpers/JSON.hpp"
 #include "Modules/Connection.hpp"
+#include "UI/UI.hpp"
 
 #include <boost/fiber/operations.hpp>
 #include <boost/exception/diagnostic_information.hpp>
@@ -50,20 +49,46 @@ static const char previousEndpointKey[]="previousEndpoint";
 
 /************************************************************************/
 
+namespace
+{
+    using namespace SteamBot::Connection;
+
+    template <Type>
+    struct ConnectionStuff;
+
+    template <>
+    struct ConnectionStuff<Type::Websockets>
+    {
+        static constexpr char name[]="Websocket";
+
+        static std::shared_ptr<Base> create()
+        {
+            return std::make_shared<Websocket>();
+        }
+    };
+
+    template <>
+    struct ConnectionStuff<Type::Netfilter>
+    {
+        static constexpr char name[]="TCP";
+
+        static std::shared_ptr<Base> create()
+        {
+            return std::make_shared<Encrypted>(std::make_unique<TCP>());
+        }
+    };
+}
+
+/************************************************************************/
+
 Connections::Connections() =default;
 
 /************************************************************************/
 
 Connection::Connection(std::shared_ptr<SteamBot::WaiterBase>&& waiter_)
-    : ItemBase(std::move(waiter_))
+    : ItemBase(std::move(waiter_)),
+      connection(ConnectionStuff<SteamBot::Connection::type>::create())
 {
-#ifdef USE_WEBSOCKET
-    connection=std::make_shared<SteamBot::Connection::Websocket>();
-#else
-    auto baseConnection=std::make_unique<SteamBot::Connection::TCP>();
-    connection=std::make_shared<SteamBot::Connection::Encrypted>(std::move(baseConnection));
-#endif
-
     BOOST_LOG_TRIVIAL(debug) << "created Steam connection " << this;
 }
 
@@ -384,6 +409,14 @@ bool Connections::makeConnection(std::string_view host, Connections::ConnectResu
 {
     BOOST_LOG_TRIVIAL(info) << "connecting to " << host;
 
+    {
+        std::string message;
+        message+=ConnectionStuff<SteamBot::Connection::type>::name;
+        message+="-connection to ";
+        message+=host;
+        SteamBot::UI::Thread::outputText(std::move(message));
+    }
+
     try
     {
         {
@@ -428,12 +461,7 @@ void Connections::fetchEndpointsAndMakeConnection(Connections::ConnectResult res
                      {
                          size_t index=(used+i)%cmList->cms.size();
                          const auto& cm=cmList->cms[index];
-#ifdef USE_WEBSOCKET
-                         static constexpr auto type=GetCMListForConnect::CM::Type::Websockets;
-#else
-                         static constexpr auto type=GetCMListForConnect::CM::Type::Netfilter;
-#endif
-                         if (cm.realm==GetCMListForConnect::CM::Realm::SteamGlobal && cm.type==type)
+                         if (cm.realm==GetCMListForConnect::CM::Realm::SteamGlobal && cm.type==SteamBot::Connection::type)
                          {
                              try
                              {

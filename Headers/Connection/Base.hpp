@@ -19,8 +19,6 @@
 
 #pragma once
 
-#define USE_WEBSOCKET
-
 #include "Connection/Endpoint.hpp"
 
 #include <span>

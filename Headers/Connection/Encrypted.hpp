@@ -39,7 +39,6 @@ namespace SteamBot
  * In SteamKit2, these are in EnvelopeEncryptedConnection.cs
  */
 
-#ifndef USE_WEBSOCKET
 namespace SteamBot
 {
     namespace Connection
@@ -77,4 +76,3 @@ namespace SteamBot
         };
     }
 }
-#endif

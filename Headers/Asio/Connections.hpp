@@ -20,23 +20,10 @@
 #pragma once
 
 #include "Client/ResultWaiter.hpp"
-#include "Connection/Encrypted.hpp"
+#include "Connection/Base.hpp"
 
 #include <memory>
 #include <queue>
-
-/************************************************************************/
-
-namespace SteamBot
-{
-    namespace WebAPI
-    {
-        namespace ISteamDirectory
-        {
-            class GetCMList;
-        }
-    }
-}
 
 /************************************************************************/
 /*
@@ -95,11 +82,7 @@ private:
 
 private:
     // This is owned by the asio-thread
-#ifdef USE_WEBSOCKET
     std::shared_ptr<SteamBot::Connection::Base> connection;
-#else
-    std::shared_ptr<SteamBot::Connection::Encrypted> connection;
-#endif
     bool writingPackets=false;
 
 private:
