@@ -36,20 +36,82 @@
 
 namespace AccessToken=SteamBot::Modules::AccessToken;
 
+namespace Login=SteamBot::Modules::Login::Whiteboard;
+using LoginStatus=Login::LoginStatus;
+using LoginRefreshToken=Login::LoginRefreshToken;
+
+/***********************************************************************/
+
+template <typename T>
+using WaiterType=SteamBot::Whiteboard::WaiterType<T>;
+
 /***********************************************************************/
 
 namespace
 {
     class AccessTokenModule : public SteamBot::Client::Module
     {
+        SteamBot::Client *client=nullptr;
+
+        WaiterType<LoginStatus> loginStatusItem;
+        WaiterType<LoginRefreshToken> refreshTokenItem;
+        WaiterType<AccessToken::Token> accessTokenItem;
+
+        void createAccessToken() const;
+
+        virtual void init(SteamBot::Client&) override;
+        virtual void run(SteamBot::Client&) override;
+
     public:
         AccessTokenModule() =default;
         virtual ~AccessTokenModule() =default;
-
-        virtual void run(SteamBot::Client&) override;
     };
 
     AccessTokenModule::Init<AccessTokenModule> init;
+}
+
+/************************************************************************/
+
+void AccessTokenModule::createAccessToken() const
+{
+}
+
+/************************************************************************/
+
+void AccessTokenModule::init(SteamBot::Client& client_)
+{
+    client=&client_;
+    loginStatusItem=waiter->createWaiter<SteamBot::Whiteboard::Waiter<LoginStatus>>(client->whiteboard);
+    refreshTokenItem=waiter->createWaiter<SteamBot::Whiteboard::Waiter<LoginRefreshToken>>(client->whiteboard);
+    accessTokenItem=waiter->createWaiter<SteamBot::Whiteboard::Waiter<AccessToken::Token>>(client->whiteboard);
+}
+
+/************************************************************************/
+
+void AccessTokenModule::run(SteamBot::Client&)
+{
+    bool loggedIn=false;
+    while (true)
+    {
+        waiter->wait();
+
+        if (loginStatusItem->isWoken())
+        {
+            if (auto *status=loginStatusItem->has())
+            {
+                loggedIn=(*status==LoginStatus::LoggedIn);
+                if (!loggedIn)
+                {
+                    client->whiteboard.clear<AccessToken::Token>();
+                }
+            }
+        }
+
+        if (!accessTokenItem->has() && loggedIn)
+        {
+            createAccessToken();
+        }
+    }
 }
 
 /************************************************************************/
