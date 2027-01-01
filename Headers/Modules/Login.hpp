@@ -28,6 +28,11 @@
 #include <chrono>
 
 /************************************************************************/
+/*
+  * Note: when logging in, the LoginStatus is the last item that is
+  * put into the Whiteboard -- so, when you get "LoggedIn", you
+  * can safely retrieve things like the RefreshToken.
+ */
 
 namespace SteamBot
 {
