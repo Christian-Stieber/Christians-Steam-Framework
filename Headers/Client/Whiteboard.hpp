@@ -234,8 +234,8 @@ public:
     T data;
 
 public:
-    template <typename U> Item(U&& data_)
-        : data(std::forward<U>(data_))
+    template <typename ...ARGS> Item(ARGS&& ...args)
+        : data(std::forward<ARGS>(args)...)
     {
     }
 
@@ -243,8 +243,6 @@ public:
 };
 
 /************************************************************************/
-/* ToDo: why does this exist?
- */
 
 template <typename T> void SteamBot::Whiteboard::set(T&& data)
 {

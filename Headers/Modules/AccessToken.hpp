@@ -33,12 +33,11 @@ namespace SteamBot
                 std::chrono::system_clock::time_point expiration;
                 std::string token;
 
+                Token() =default;
                 Token(std::string&&);
             };
 
             Token get();
-
-            void set(std::string_view);    // Internal use
         }
     }
 }

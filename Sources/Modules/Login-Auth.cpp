@@ -705,7 +705,11 @@ void LoginModule::handle(std::shared_ptr<const Steam::CMsgClientLogonResponseMes
                 }
                 if (!accessToken.empty())
                 {
-                    SteamBot::Modules::AccessToken::set(accessToken);
+                    whiteboard.set<SteamBot::Modules::AccessToken::Token>(std::string(accessToken));
+                }
+                else
+                {
+                    whiteboard.set<SteamBot::Modules::AccessToken::Token>();
                 }
 
                 if (message->content.has_legacy_out_of_game_heartbeat_seconds())

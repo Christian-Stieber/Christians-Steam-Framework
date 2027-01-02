@@ -24,6 +24,9 @@
 #include "Modules/AccessToken.hpp"
 #include "Helpers/JSON.hpp"
 #include "Helpers/Time.hpp"
+#include "Modules/UnifiedMessageClient.hpp"
+
+#include "steamdatabase/protobufs/steam/steammessages_auth.steamclient.pb.h"
 
 /***********************************************************************/
 /*
@@ -43,6 +46,7 @@ namespace AccessToken=SteamBot::Modules::AccessToken;
 namespace Login=SteamBot::Modules::Login::Whiteboard;
 using LoginStatus=Login::LoginStatus;
 using LoginRefreshToken=Login::LoginRefreshToken;
+using SteamID=SteamBot::Modules::Login::Whiteboard::SteamID;
 
 /***********************************************************************/
 
@@ -77,7 +81,30 @@ namespace
 
 void AccessTokenModule::createAccessToken() const
 {
-    std::cerr << __PRETTY_FUNCTION__ << "\n";
+    if (client->whiteboard.get<LoginStatus>(LoginStatus::LoggedOut)==LoginStatus::LoggedIn)
+    {
+        if (auto *requestToken=client->whiteboard.has<LoginRefreshToken>())
+        {
+            namespace UnifiedMessageClient=SteamBot::Modules::UnifiedMessageClient;
+            using Type=decltype(&::Authentication::GenerateAccessTokenForApp);
+            using GenerateAccessTokenForAppInfo=UnifiedMessageClient::ProtobufService::Info<Type>;
+
+            GenerateAccessTokenForAppInfo::RequestType request;
+            {
+                request.set_refresh_token(*requestToken);
+                request.set_steamid(client->whiteboard.get<SteamID>().getValue());
+            }
+
+            using ResultType=GenerateAccessTokenForAppInfo::ResultType;
+            auto response=UnifiedMessageClient::execute<ResultType>("Authentication.GenerateAccessTokenForApp#1", std::move(request));
+
+            if (response->has_access_token())
+            {
+                assert(client->whiteboard.has<AccessToken::Token>()==nullptr);
+                client->whiteboard.set<AccessToken::Token>(std::move(*(response->mutable_access_token())));
+            }
+        }
+    }
 }
 
 /************************************************************************/
@@ -138,14 +165,6 @@ AccessToken::Token::Token(std::string&& token_)
                                  << boost::current_exception_diagnostic_information();
     }
     BOOST_LOG_TRIVIAL(info) << "access token expires " << SteamBot::Time::toString(expiration);
-}
-
-/************************************************************************/
-
-void AccessToken::set(std::string_view token)
-{
-    auto& client=SteamBot::Client::getClient();
-    client.whiteboard.set<AccessToken::Token>(std::string(token));
 }
 
 /************************************************************************/
