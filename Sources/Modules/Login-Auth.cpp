@@ -23,6 +23,7 @@
 #include "Client/Module.hpp"
 #include "Client/ClientInfo.hpp"
 #include "Modules/Login.hpp"
+#include "Modules/AccessToken.hpp"
 #include "Modules/UnifiedMessageClient.hpp"
 #include "Steam/MsgClientLogon.hpp"
 #include "OpenSSL/RSA.hpp"
@@ -492,7 +493,6 @@ void LoginModule::queryPollAuthSessionStatus()
     {
         refreshToken=response->refresh_token();
     }
-    // We don't need this for anything, since WebSession requests one anyway?
     if (response->has_access_token())
     {
         accessToken=response->access_token();
@@ -503,12 +503,6 @@ void LoginModule::queryPollAuthSessionStatus()
             auto& item=SteamBot::JSON::createItem(json, Keys::Login, Keys::Refresh);
             item.emplace_string()=refreshToken;
         }
-#if 0
-        {
-            auto& item=SteamBot::JSON::createItem(json, Keys::Login, Keys::Access);
-            item.emplace_string()=accessToken;
-        }
-#endif
         return true;
     });
 }
@@ -708,6 +702,10 @@ void LoginModule::handle(std::shared_ptr<const Steam::CMsgClientLogonResponseMes
                 if (!refreshToken.empty())
                 {
                     whiteboard.set(static_cast<SteamBot::Modules::Login::Whiteboard::LoginRefreshToken>(refreshToken));
+                }
+                if (!accessToken.empty())
+                {
+                    SteamBot::Modules::AccessToken::set(accessToken);
                 }
 
                 if (message->content.has_legacy_out_of_game_heartbeat_seconds())

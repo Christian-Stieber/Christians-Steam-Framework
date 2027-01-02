@@ -17,9 +17,13 @@
  * <http://www.gnu.org/licenses/>.
  */
 
+#include <boost/exception/diagnostic_information.hpp>
+
 #include "Client/Module.hpp"
 #include "Modules/Login.hpp"
 #include "Modules/AccessToken.hpp"
+#include "Helpers/JSON.hpp"
+#include "Helpers/Time.hpp"
 
 /***********************************************************************/
 /*
@@ -54,7 +58,6 @@ namespace
         SteamBot::Client *client=nullptr;
 
         WaiterType<LoginStatus> loginStatusItem;
-        WaiterType<LoginRefreshToken> refreshTokenItem;
         WaiterType<AccessToken::Token> accessTokenItem;
 
         void createAccessToken() const;
@@ -74,6 +77,7 @@ namespace
 
 void AccessTokenModule::createAccessToken() const
 {
+    std::cerr << __PRETTY_FUNCTION__ << "\n";
 }
 
 /************************************************************************/
@@ -82,7 +86,6 @@ void AccessTokenModule::init(SteamBot::Client& client_)
 {
     client=&client_;
     loginStatusItem=waiter->createWaiter<SteamBot::Whiteboard::Waiter<LoginStatus>>(client->whiteboard);
-    refreshTokenItem=waiter->createWaiter<SteamBot::Whiteboard::Waiter<LoginRefreshToken>>(client->whiteboard);
     accessTokenItem=waiter->createWaiter<SteamBot::Whiteboard::Waiter<AccessToken::Token>>(client->whiteboard);
 }
 
@@ -112,6 +115,37 @@ void AccessTokenModule::run(SteamBot::Client&)
             createAccessToken();
         }
     }
+}
+
+/************************************************************************/
+
+AccessToken::Token::Token(std::string&& token_)
+    : created(std::chrono::system_clock::now()),
+      token(std::move(token_))
+{
+    try
+    {
+        SteamBot::Modules::Login::ParsedToken parsed(token);
+        time_t exp;
+        if (SteamBot::JSON::optNumber(parsed.toJson(), "exp", exp))
+        {
+            expiration=std::chrono::system_clock::from_time_t(exp);
+        }
+    }
+    catch(...)
+    {
+        BOOST_LOG_TRIVIAL(error) << "error while parsing access token: "
+                                 << boost::current_exception_diagnostic_information();
+    }
+    BOOST_LOG_TRIVIAL(info) << "access token expires " << SteamBot::Time::toString(expiration);
+}
+
+/************************************************************************/
+
+void AccessToken::set(std::string_view token)
+{
+    auto& client=SteamBot::Client::getClient();
+    client.whiteboard.set<AccessToken::Token>(std::string(token));
 }
 
 /************************************************************************/

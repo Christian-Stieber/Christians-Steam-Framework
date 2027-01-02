@@ -243,6 +243,8 @@ public:
 };
 
 /************************************************************************/
+/* ToDo: why does this exist?
+ */
 
 template <typename T> void SteamBot::Whiteboard::set(T&& data)
 {
